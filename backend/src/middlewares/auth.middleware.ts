@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { Role, JwtPayload } from "../types";
 
-const JWT_SECRET = process.env.JWT_SECRET || "dentasys_super_secret_key_2026";
+import { env } from "../config/env";
 
 export interface AuthRequest extends Request {
   user?: JwtPayload;
@@ -21,7 +21,7 @@ export const authenticateToken = (
     return;
   }
 
-  jwt.verify(token, JWT_SECRET, (err, decoded) => {
+  jwt.verify(token, env.JWT_SECRET, (err, decoded) => {
     if (err) {
       res.status(403).json({ message: "Token inválido o expirado" });
       return;

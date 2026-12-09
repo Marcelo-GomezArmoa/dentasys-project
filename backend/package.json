@@ -2,11 +2,12 @@
   "name": "backend",
   "version": "1.0.0",
   "description": "API REST para Sistema DentaSys",
-  "main": "dist/server.js",
+  "main": "dist/src/server.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "node dist/src/server.js",
+    "test": "npm run build && node --test tests/domain.test.mjs"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",

@@ -1,21 +1,33 @@
-import { Role, AppStatus } from '@prisma/client';
+import { Role, AppStatus, ToothSurface, OdontogramState } from "@prisma/client";
 
-// Re-exportamos los enums oficiales de la base de datos
-export { Role, AppStatus };
+export { Role, AppStatus, ToothSurface, OdontogramState };
 
-// Interfaces para Autenticación y Contexto
+export const VALID_FDI_TEETH = new Set<number>([
+  11, 12, 13, 14, 15, 16, 17, 18, 21, 22, 23, 24, 25, 26, 27, 28, 31, 32, 33,
+  34, 35, 36, 37, 38, 41, 42, 43, 44, 45, 46, 47, 48,
+]);
+
+export const isValidFdiTooth = (tooth: number): boolean =>
+  Number.isInteger(tooth) && VALID_FDI_TEETH.has(tooth);
+
 export interface JwtPayload {
   id: string;
   email: string;
   role: Role;
 }
 
-// DTOs (Data Transfer Objects) para las peticiones
 export interface CreatePatientDTO {
   dni: string;
   firstName: string;
   lastName: string;
   phone: string;
+}
+
+export interface UpdatePatientDTO {
+  dni?: string;
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
 }
 
 export interface CreateAppointmentDTO {
@@ -25,12 +37,25 @@ export interface CreateAppointmentDTO {
   date: string;
   startTime: string;
   endTime: string;
+  isOverbooking?: boolean;
+}
+
+export interface RescheduleAppointmentDTO {
+  date: string;
+  startTime: string;
+  endTime: string;
+  chairId?: string;
+  professionalId?: string;
+}
+
+export interface UpdateAppointmentStatusDTO {
+  status: AppStatus;
 }
 
 export interface OdontogramEntryDTO {
   tooth: number;
-  surface: string;
-  state: string;
+  surface: ToothSurface;
+  state: OdontogramState;
 }
 
 export interface CreateClinicalAttentionDTO {
@@ -42,6 +67,15 @@ export interface CreateClinicalAttentionDTO {
 }
 
 export interface AuditOdontogramDTO {
-  newState: string;
+  tooth?: number;
+  surface?: ToothSurface;
+  state?: OdontogramState;
   reason: string;
+}
+
+export interface DentistOptionDTO {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
 }

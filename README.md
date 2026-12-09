@@ -10,119 +10,136 @@
 
 ## Descripción del Proyecto
 
-DentaSys es una propuesta de sistema de gestión para una clínica odontológica. Su objetivo es organizar la información administrativa y clínica de la atención, facilitando la gestión de pacientes y turnos, y el seguimiento de la evolución odontológica mediante un odontograma.
+DentaSys es un sistema de gestión integral para consultorios y clínicas odontológicas. Su objetivo es centralizar la información administrativa y clínica de la atención, agilizando el padrón de pacientes, la planificación de turnos multi-profesional por sillón y el seguimiento evolutivo mediante un odontograma digital con nomenclatura FDI.
 
-El alcance funcional contempla los procesos centrales de la clínica: administración de pacientes, planificación de turnos, consulta del historial clínico y registro de estados dentales. El diseño prioriza la consistencia de la información, la trazabilidad de los cambios clínicos y la protección de los datos según las responsabilidades de cada perfil de usuario.
+El diseño prioriza la consistencia transaccional de los datos, la trazabilidad legal de las modificaciones clínicas (sin sobrescritura silenciosa) y la segregación de permisos según el **Principio de Mínimo Privilegio (PoLP)**.
 
 ---
 
 ## Tecnologías y Decisiones Arquitectónicas
 
-Las tecnologías seleccionadas para orientar el diseño del sistema son:
-
 | Área | Tecnología | Decisión de diseño |
 | --- | --- | --- |
-| Entorno de servidor | Node.js | Plataforma prevista para las capacidades del sistema del lado servidor. |
-| Lenguaje | TypeScript | Tipado estático para favorecer la claridad de los contratos y del modelo del dominio. |
-| Persistencia | PostgreSQL (Neon) | Base de datos relacional para representar entidades y relaciones del negocio. |
-| Modelado de datos | Prisma ORM | Herramienta prevista para expresar el modelo de datos y relacionarlo con PostgreSQL. |
+| Entorno de servidor | Node.js + Express | API RESTful modular y ligera para operaciones transaccionales del consultorio. |
+| Lenguaje | TypeScript | Tipado estático estricto en contratos (DTOs), servicios y reglas de dominio. |
+| Persistencia | PostgreSQL (Neon) | Base de datos relacional para garantizar integridad referencial y transacciones ACID. |
+| Modelado de datos | Prisma ORM | Esquema declarativo, migraciones versionadas y consultas tipadas en tiempo de compilación. |
+| Seguridad | JWT + bcryptjs + RBAC | Autenticación stateless y control de acceso granular por rol (`ADMIN`, `RECEPTION`, `DENTIST`). |
+| Frontend *(en curso)* | React + Vite + Tailwind CSS | SPA responsiva desacoplada consumiendo la API REST mediante contratos tipados. |
 
-Se adopta una arquitectura modular organizada por capas, con responsabilidades separadas para presentación, aplicación, dominio y persistencia. Esta decisión busca reducir el acoplamiento entre módulos, facilitar la evolución del sistema y mantener las reglas del negocio independientes de las decisiones de presentación y almacenamiento.
+Se adopta una **arquitectura N-Tier en capas** (`routes` → `controllers` → `services` → `prisma`), aislando las reglas de negocio (`DomainError`) y validaciones de dominio respecto de la capa de transporte HTTP.
 
 ---
 
 ## Estructura del Repositorio
 
-El siguiente árbol representa la organización del proyecto. Las carpetas /database y /frontend representan destinos previstos para la documentación complementaria del modelo de datos y el cliente web:
-
 ```text
 dentasys-project/
 ├── docs/
-│   ├── backlog-funcional.md
-│   └── escenario-negocio.md
-├── database/                 # Destino previsto para la documentación del modelo de datos
-├── backend/                  # Módulo del sistema del lado servidor (Express + TypeScript)
+│   ├── api-contract.md           # Contrato RESTful completo para integración frontend
+│   ├── backlog-funcional.md      # Épicas, historias de usuario y criterios de aceptación
+│   ├── escenario-negocio.md      # Validación de escenarios críticos y concurrencia
+│   └── relevamiento-dominio.md   # Relevamiento clínico y administrativo en consultorio real
+├── backend/                      # API RESTful operativa (Node.js + Express + TypeScript)
 │   ├── prisma/
-│   │   ├── schema.prisma     # Definición del modelo relacional
-│   │   └── seed.ts           # Script de datos iniciales
-│   └── src/
-│       ├── controllers/      # Controladores de negocio (Auth, Patients, Appointments, Clinical)
-│       ├── middlewares/      # Verificación JWT y RBAC
-│       ├── routes/           # Enrutamiento modular de la API
-│       ├── lib/              # Instancia singleton de Prisma Client
-│       └── types/            # Tipos e interfaces de dominio
-└── frontend/                 # Módulo de presentación previsto
+│   │   ├── migrations/           # Migraciones SQL versionadas (Prisma Migrate)
+│   │   ├── schema.prisma         # Modelo relacional (User, Patient, Chair, Appointment, ClinicalAttention, Odontogram)
+│   │   └── seed.ts               # Carga inicial de usuarios testigo, sillones y paciente de prueba
+│   ├── src/
+│   │   ├── config/               # Validación de variables de entorno obligatorias
+│   │   ├── controllers/          # Traducción HTTP (req/res) y manejo de códigos de estado
+│   │   ├── services/             # Reglas de negocio, transacciones Serializable y validaciones de dominio
+│   │   ├── routes/               # Enrutamiento modular y autorización por rol (requireRole)
+│   │   ├── middlewares/          # Autenticación JWT y guardas RBAC
+│   │   ├── lib/                  # Instancia singleton de Prisma Client
+│   │   ├── types/                # DTOs, enums y validadores de nomenclatura FDI
+│   │   ├── app.ts                # Configuración de Express y montaje de rutas
+│   │   └── server.ts             # Punto de entrada del servidor HTTP
+│   └── tests/
+│       └── domain.test.mjs       # Suite de integración y concurrencia sobre reglas críticas de dominio
+├── frontend/                     # Cliente web SPA (en desarrollo)
+└── README.md                     # Documentación general del proyecto
 ```
 
 ---
 
-## Rodaja Vertical Implementada (Vertical Slice)
+## Alcance Implementado en el Backend
 
-La primera entrega del backend implementa y valida de punta a punta las siguientes historias de usuario:
+La API RESTful del backend cubre de punta a punta los siguientes módulos operativos:
 
-- **HU-1.1 (Autenticación y RBAC):** Autenticación mediante JSON Web Tokens (JWT) y autorización por roles (ADMIN, DENTIST, RECEPTION) para proteger los recursos del sistema.
-- **HU-3.1 (Reserva de Turnos):** Agendamiento de citas con validación de disponibilidad horaria y detección diferenciada de conflictos (409 Conflict), especificando si la colisión corresponde al sillón, al profesional o a ambos simultáneamente.
-- **HU-4.1 (Historia Clínica y Odontograma Inmutable):** Registro transaccional de atención odontológica con estados de piezas dentales iniciales y mecanismo de corrección auditada obligatoria (OdontogramAudit), exigiendo justificación clínica explícita para registrar el cambio de estado de una pieza.
+* **Autenticación y Seguridad (`HU-1.1`, `HU-1.2`):** Login con emisión de JWT (`POST /api/auth/login`) y autorización por rol bajo Principio de Mínimo Privilegio (PoLP).
+* **Padrón de Pacientes (`HU-2.1` a `HU-2.3`):** Alta con unicidad por DNI, búsqueda parcial por DNI/nombre/apellido, actualización de datos filiatorios y baja lógica (`isActive: false`) / reactivación preservando turnos e historial clínico.
+* **Recursos Físicos y Profesionales:** Gestión de sillones activos (`GET/POST /api/chairs`, `PATCH /api/chairs/:id/status`) a cargo de recepción y catálogo operativo de odontólogos activos (`GET /api/users/dentists`).
+* **Agenda de Turnos (`HU-3.1` a `HU-3.3`):** Consulta filtrada por fecha, profesional, sillón, paciente o estado; reserva con detección diferenciada de conflictos (`409 Conflict` por sillón, profesional o ambos), soporte de sobreturnos (`isOverbooking`), transiciones controladas de estado (`PROGRAMADO` → `ATENDIDO` | `CANCELADO` | `AUSENTE`) y reprogramación de turnos.
+* **Historia Clínica y Odontograma FDI (`HU-4.1` a `HU-4.3`):** Registro transaccional de atenciones con piezas permanentes FDI (`11`–`48`) y 6 superficies anatómicas, más corrección auditada atómica (`OdontogramAudit`) con justificación clínica obligatoria (`reason`).
 
 ---
 
 ## Puesta en Marcha del Backend
 
 ### Requisitos Previos
-- Node.js (versión 20.x recomendada)
-- npm (versión 10.x recomendada)
+* Node.js (versión 20.x recomendada)
+* npm (versión 10.x recomendada)
 
 ### Pasos de Ejecución
 
 1. **Ingresar a la carpeta del backend:**
-```bash
-cd backend
-```
+   ```bash
+   cd backend
+   ```
 
 2. **Instalar dependencias:**
-```bash
-npm install
-```
+   ```bash
+   npm install
+   ```
 
 3. **Configurar variables de entorno:**
-Crear el archivo .env a partir de la plantilla:
-```bash
-cp .env.example .env
-```
-*(En caso de no contar con una instancia propia de PostgreSQL, utilizar la cadena provista en .env.example para conectarse a Neon)*.
+   Crear el archivo `.env` a partir de la plantilla:
+   ```bash
+   cp .env.example .env
+   ```
+   *(En caso de no contar con una instancia local de PostgreSQL, utilizar la cadena provista en `.env.example` para conectarse a Neon).*
 
-4. **Sincronizar el esquema de base de datos:**
-```bash
-npx prisma db push
-```
+4. **Aplicar migraciones de base de datos:**
+   ```bash
+   npx prisma migrate deploy
+   ```
+   *(En desarrollo local con cambios en `schema.prisma`, utilizar `npx prisma migrate dev`).*
 
 5. **Poblar datos iniciales (Seed):**
-```bash
-npx prisma db seed
-```
+   ```bash
+   npx prisma db seed
+   ```
 
-6. **Iniciar el servidor en modo desarrollo:**
-```bash
-npm run dev
-```
-El servidor quedará operativo en http://localhost:3000.
+6. **Ejecutar pruebas automatizadas de integración y concurrencia (opcional):**
+   ```bash
+   npm test
+   ```
+   *(Nota: la suite limpia y recrea registros de prueba en base de datos; volver a ejecutar `npx prisma db seed` tras correr los tests para restaurar los datos testigo originales).*
+
+7. **Iniciar el servidor en modo desarrollo:**
+   ```bash
+   npm run dev
+   ```
+   El servidor quedará operativo en `http://localhost:3000` (verificable en `GET http://localhost:3000/api/health`).
 
 ---
 
-## Usuarios Testigo de Prueba
+## Usuarios Testigo y Matriz de Permisos (PoLP)
 
-El script de seed carga automáticamente los siguientes perfiles para validar flujos de autorización y permisos:
+El script de `seed` carga automáticamente los siguientes perfiles para validar flujos de autorización:
 
-| Rol | Correo Electrónico | Contraseña | Alcance de Permisos |
+| Rol | Correo Electrónico | Contraseña | Alcance de Permisos (PoLP) |
 | --- | --- | --- | --- |
-| Administrador (ADMIN) | admin@dentasys.com | admin123 | Control total del sistema y configuración de sillones |
-| Odontólogo (DENTIST) | dentist@dentasys.com | admin123 | Atención clínica, evolución de odontograma y turnos |
-| Recepción (RECEPTION) | reception@dentasys.com | admin123 | Alta y consulta de pacientes, y gestión de turnos |
+| Administrador (`ADMIN`) | `admin@dentasys.com` | `admin123` | Supervisión y consulta de lectura general (pacientes, turnos, sillones y profesionales) |
+| Odontólogo (`DENTIST`) | `dentist@dentasys.com` | `admin123` | Historia clínica, odontograma FDI, auditoría clínica, gestión de turnos y alta/edición de pacientes |
+| Recepción (`RECEPTION`) | `reception@dentasys.com` | `admin123` | Gestión completa de agenda/turnos, alta/edición/baja lógica/reactivación de pacientes y administración de sillones |
 
 ---
 
 ## Índice de Documentación
 
-- [Arquitectura y escenarios complejos](docs/escenario-negocio.md)
-- [Backlog funcional e historias de usuario](docs/backlog-funcional.md)
-- [Esquema de base de datos](#estructura-del-repositorio) — modelo relacional gestionado en backend/prisma/schema.prisma.
+* [Contrato de API para Frontend](docs/api-contract.md) — endpoints, payloads, códigos HTTP y catálogos cerrados.
+* [Relevamiento de Dominio](docs/relevamiento-dominio.md) — entrevistas en consultorio real y trazabilidad clínica/administrativa.
+* [Arquitectura y Escenarios Complejos](docs/escenario-negocio.md) — validación de concurrencia, historial y seguridad RBAC.
+* [Backlog Funcional e Historias de Usuario](docs/backlog-funcional.md) — requerimientos y criterios de aceptación.

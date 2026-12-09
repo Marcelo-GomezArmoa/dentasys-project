@@ -1,7 +1,7 @@
 import { Router } from "express";
 import {
   createAttention,
-  auditOdontogramEntry,
+  auditOdontogram,
   getPatientHistory,
 } from "../controllers/clinical.controller";
 import { authenticateToken, requireRole } from "../middlewares/auth.middleware";
@@ -14,7 +14,7 @@ router.post("/attentions", requireRole([Role.DENTIST]), createAttention);
 router.post(
   "/odontogram/:entryId/audit",
   requireRole([Role.DENTIST]),
-  auditOdontogramEntry,
+  auditOdontogram,
 );
 router.get(
   "/patients/:patientId/history",
