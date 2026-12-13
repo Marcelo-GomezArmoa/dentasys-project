@@ -1,5 +1,10 @@
 const TOKEN_STORAGE_KEY = 'dentasys_token';
 
+const configuredApiUrl = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '');
+const API_BASE_URL = configuredApiUrl
+  ? `${configuredApiUrl.replace(/\/api$/, '')}/api`
+  : '/api';
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -42,11 +47,12 @@ export async function apiRequest<T>(
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  const normalizedPath = path.startsWith('/api')
-    ? path
-    : `/api${path.startsWith('/') ? path : `/${path}`}`;
+  const normalizedPath = `/${path.replace(/^\/+/, '')}`.replace(
+    /^\/api(?=\/|\?|#|$)/,
+    ''
+  );
 
-  const response = await fetch(normalizedPath, {
+  const response = await fetch(`${API_BASE_URL}${normalizedPath}`, {
     ...options,
     headers,
   });
