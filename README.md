@@ -67,17 +67,17 @@ dentasys-project/
 
 La API RESTful del backend cubre de punta a punta los siguientes módulos operativos:
 
-* **Autenticación y Seguridad (`HU-1.1`, `HU-1.2`):** Login con emisión de JWT (`POST /api/auth/login`) y autorización por rol bajo Principio de Mínimo Privilegio (PoLP).
-* **Padrón de Pacientes (`HU-2.1` a `HU-2.3`):** Alta con unicidad por DNI, búsqueda parcial por DNI/nombre/apellido, actualización de datos filiatorios y baja lógica (`isActive: false`) / reactivación preservando turnos e historial clínico.
-* **Recursos Físicos y Profesionales:** Gestión de sillones activos (`GET/POST /api/chairs`, `PATCH /api/chairs/:id/status`) a cargo de recepción y catálogo operativo de odontólogos activos (`GET /api/users/dentists`).
-* **Agenda de Turnos (`HU-3.1` a `HU-3.3`):** Consulta filtrada por fecha, profesional, sillón, paciente o estado; reserva con detección diferenciada de conflictos (`409 Conflict` por sillón, profesional o ambos), soporte de sobreturnos (`isOverbooking`), transiciones controladas de estado (`PROGRAMADO` → `ATENDIDO` | `CANCELADO` | `AUSENTE`) y reprogramación de turnos.
-* **Historia Clínica y Odontograma FDI (`HU-4.1` a `HU-4.3`):** Registro transaccional de atenciones con piezas permanentes FDI (`11`–`48`) y 6 superficies anatómicas, más corrección auditada atómica (`OdontogramAudit`) con justificación clínica obligatoria (`reason`).
+- **Autenticación y Seguridad (`HU-1.1`, `HU-1.2`):** Login con emisión de JWT (`POST /api/auth/login`) y autorización por rol bajo Principio de Mínimo Privilegio (PoLP).
+- **Padrón de Pacientes (`HU-2.1` a `HU-2.3`):** Alta con unicidad por DNI, búsqueda parcial por DNI/nombre/apellido, actualización de datos filiatorios y baja lógica (`isActive: false`) / reactivación preservando turnos e historial clínico.
+- **Recursos Físicos y Profesionales:** Gestión de sillones activos (`GET/POST /api/chairs`, `PATCH /api/chairs/:id/status`) a cargo de recepción y catálogo operativo de odontólogos activos (`GET /api/users/dentists`).
+- **Agenda de Turnos (`HU-3.1` a `HU-3.3`):** Consulta filtrada por fecha, profesional, sillón, paciente o estado; reserva con detección diferenciada de conflictos (`409 Conflict` por sillón, profesional o ambos), soporte de sobreturnos (`isOverbooking`), transiciones controladas de estado (`PROGRAMADO` → `ATENDIDO` | `CANCELADO` | `AUSENTE`) y reprogramación de turnos.
+- **Historia Clínica y Odontograma FDI (`HU-4.1` a `HU-4.3`):** Registro transaccional de atenciones con piezas permanentes FDI (`11`–`48`) y 6 superficies anatómicas, más corrección auditada atómica (`OdontogramAudit`) con justificación clínica obligatoria (`reason`).
 
 ---
 
 ## Frontend MVP y despliegue
 
-**Frontend desplegado:** pendiente de publicación; reemplazar este marcador por la URL definitiva.
+**Frontend desplegado:** [https://dentasys-project.vercel.app](https://dentasys-project.vercel.app)
 
 El MVP incluye login con JWT, recepción para pacientes y agenda, y atención clínica para odontólogos con odontograma FDI e historial de rectificaciones auditadas. Las vistas disponibles dependen del rol.
 
@@ -103,11 +103,11 @@ Se admite también la URL sin `/api` ni barra final. La variable se incorpora du
 
 1. Desplegar primero el backend y verificar que `https://<backend>/api/health` responda correctamente.
 2. Importar el repositorio en Vercel o Netlify y configurar:
-   - **Root Directory / Base directory:** `frontend`
-   - **Build Command:** `npm run build`
-   - **Output Directory / Publish directory:** `dist`
-   - **Variable de entorno:** `VITE_API_URL=https://<backend>/api` (sin incluir endpoints individuales).
-3. En el backend, incluir el origen exacto del frontend en `CORS_ORIGIN`, por ejemplo `https://mi-frontend.vercel.app`. Para varios orígenes, separarlos con comas, sin rutas ni barras finales. Incluir también los orígenes de preview que se necesiten y reiniciar o redesplegar el backend.
+  - **Root Directory / Base directory:** `frontend`
+  - **Build Command:** `npm run build`
+  - **Output Directory / Publish directory:** `dist`
+  - **Variable de entorno:** `VITE_API_URL=https://<backend>/api` (sin incluir endpoints individuales).
+3. En el backend, incluir el origen exacto del frontend en `CORS_ORIGIN`, por ejemplo `https://dentasys-project.vercel.app`. Para varios orígenes, separarlos con comas, sin rutas ni barras finales. Incluir también los orígenes de preview que se necesiten y reiniciar o redesplegar el backend.
 4. Desplegar el frontend. Si cambia `VITE_API_URL`, volver a desplegarlo: Vite la integra en el build. Comprobar login, acceso por rol y recarga de la página.
 
 El frontend actualmente usa navegación por estado, no rutas de navegador. `frontend/vercel.json` y `frontend/public/_redirects` proporcionan fallback a `index.html` para Vercel y Netlify respectivamente, también ante futuras rutas SPA.
@@ -117,8 +117,8 @@ El frontend actualmente usa navegación por estado, no rutas de navegador. `fron
 ## Puesta en Marcha del Backend
 
 ### Requisitos Previos
-* Node.js (versión 20.x recomendada)
-* npm (versión 10.x recomendada)
+- Node.js (versión 20.x recomendada)
+- npm (versión 10.x recomendada)
 
 ### Pasos de Ejecución
 
@@ -179,7 +179,7 @@ El script de `seed` carga automáticamente los siguientes perfiles para validar 
 
 ## Índice de Documentación
 
-* [Contrato de API para Frontend](docs/api-contract.md) — endpoints, payloads, códigos HTTP y catálogos cerrados.
-* [Relevamiento de Dominio](docs/relevamiento-dominio.md) — entrevistas en consultorio real y trazabilidad clínica/administrativa.
-* [Arquitectura y Escenarios Complejos](docs/escenario-negocio.md) — validación de concurrencia, historial y seguridad RBAC.
-* [Backlog Funcional e Historias de Usuario](docs/backlog-funcional.md) — requerimientos y criterios de aceptación.
+- [Contrato de API para Frontend](docs/api-contract.md) — endpoints, payloads, códigos HTTP y catálogos cerrados.
+- [Relevamiento de Dominio](docs/relevamiento-dominio.md) — entrevistas en consultorio real y trazabilidad clínica/administrativa.
+- [Arquitectura y Escenarios Complejos](docs/escenario-negocio.md) — validación de concurrencia, historial y seguridad RBAC.
+- [Backlog Funcional e Historias de Usuario](docs/backlog-funcional.md) — requerimientos y criterios de aceptación.
