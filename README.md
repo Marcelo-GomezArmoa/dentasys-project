@@ -71,7 +71,7 @@ La API RESTful del backend cubre de punta a punta los siguientes módulos operat
 - **Padrón de Pacientes (`HU-2.1` a `HU-2.3`):** Alta con unicidad por DNI, búsqueda parcial por DNI/nombre/apellido, actualización de datos filiatorios y baja lógica (`isActive: false`) / reactivación preservando turnos e historial clínico.
 - **Recursos Físicos y Profesionales:** Gestión de sillones activos (`GET/POST /api/chairs`, `PATCH /api/chairs/:id/status`) a cargo de recepción y catálogo operativo de odontólogos activos (`GET /api/users/dentists`).
 - **Agenda de Turnos (`HU-3.1` a `HU-3.3`):** Consulta filtrada por fecha, profesional, sillón, paciente o estado; reserva con detección diferenciada de conflictos (`409 Conflict` por sillón, profesional o ambos), soporte de sobreturnos (`isOverbooking`), transiciones controladas de estado (`PROGRAMADO` → `ATENDIDO` | `CANCELADO` | `AUSENTE`) y reprogramación de turnos.
-- **Historia Clínica y Odontograma FDI (`HU-4.1` a `HU-4.3`):** Registro transaccional de atenciones con piezas permanentes FDI (`11`–`48`) y 6 superficies anatómicas, más corrección auditada atómica (`OdontogramAudit`) con justificación clínica obligatoria (`reason`).
+- **Historia Clínica y Odontograma FDI (`HU-4.1` a `HU-4.3`):** Registro transaccional de atenciones con piezas permanentes FDI (`11`–`48`) y 6 superficies anatómicas, corrección auditada atómica (`OdontogramAudit`) con justificación clínica obligatoria (`reason`), consulta cronológica (`/history`) y vista consolidada vigente (`/odontogram/current`) con cálculo automático de dientes existentes sobre 32 piezas permanentes.
 
 ---
 
@@ -172,7 +172,7 @@ El script de `seed` carga automáticamente los siguientes perfiles para validar 
 | Rol | Correo Electrónico | Contraseña | Alcance de Permisos (PoLP) |
 | --- | --- | --- | --- |
 | Administrador (`ADMIN`) | `admin@dentasys.com` | `admin123` | Supervisión y consulta de lectura general (pacientes, turnos, sillones y profesionales) |
-| Odontólogo (`DENTIST`) | `dentist@dentasys.com` | `admin123` | Historia clínica, odontograma FDI, auditoría clínica, gestión de turnos y alta/edición de pacientes |
+| Odontólogo (`DENTIST`) | `dentist@dentasys.com` | `admin123` | Acceso clínico institucional compartido (historia clínica, odontograma FDI y auditoría clínica sobre cualquier paciente de la clínica), gestión de turnos y alta/edición de pacientes |
 | Recepción (`RECEPTION`) | `reception@dentasys.com` | `admin123` | Gestión completa de agenda/turnos, alta/edición/baja lógica/reactivación de pacientes y administración de sillones |
 
 ---

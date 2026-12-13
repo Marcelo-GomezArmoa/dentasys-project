@@ -216,7 +216,9 @@ Usar exactamente estos valores en los `<select>` y formularios del frontend:
 
 ---
 
-## 6. Endpoints Clínicos y Odontograma (`/clinical` — Exclusivo Rol: `DENTIST`)
+## 6. Endpoints Clínicos y Odontograma (`/clinical` — Política de Acceso Institucional Rol: `DENTIST`)
+
+> Todos los odontólogos activos (`Role.DENTIST`) comparten acceso clínico institucional sobre el legajo odontológico de la clínica para garantizar continuidad asistencial y cobertura entre profesionales. Los roles `ADMIN` y `RECEPTION` reciben `403 Forbidden`.
 
 ### `POST /clinical/attentions`
 * **Request Body:**
@@ -251,3 +253,40 @@ Usar exactamente estos valores en los `<select>` y formularios del frontend:
 
 ### `GET /clinical/patients/:patientId/history`
 * **Response `200 OK`:** Lista de atenciones ordenadas de más reciente a más antigua, incluyendo `professional`, `odontogram[]` y dentro de cada entrada su historial `audits[]`.
+
+### `GET /clinical/patients/:patientId/odontogram/current`
+* **Response `200 OK`:** Proyección consolidada del odontograma actual del paciente (reduciendo el historial por par único `tooth` + `surface` con el último estado vigente) y cálculo automático de dientes existentes (`32` piezas permanentes FDI menos las piezas registradas en estado `AUSENTE_EXTRACCION`).
+  ```json
+  {
+    "patientId": "cuid",
+    "totalPermanentTeeth": 32,
+    "existingTeethCount": 31,
+    "entries": [
+      {
+        "id": "cuid",
+        "attentionId": "cuid",
+        "attendedAt": "2026-12-10T14:00:00.000Z",
+        "professional": { "firstName": "Dra. María", "lastName": "González" },
+        "tooth": 46,
+        "surface": "OCLUSAL",
+        "state": "AUSENTE_EXTRACCION",
+        "recordedAt": "2026-12-10T14:00:00.000Z",
+        "isRectified": true,
+        "audits": [
+          {
+            "id": "cuid",
+            "previousTooth": 47,
+            "newTooth": 46,
+            "previousSurface": "OCLUSAL",
+            "newSurface": "OCLUSAL",
+            "previousState": "PRESTACION_EXISTENTE",
+            "newState": "AUSENTE_EXTRACCION",
+            "reason": "Error de carga inicial: correspondía pieza 46 y no 47",
+            "createdAt": "2026-12-10T14:05:00.000Z",
+            "user": { "firstName": "Dra. María", "lastName": "González" }
+          }
+        ]
+      }
+    ]
+  }
+  ```
