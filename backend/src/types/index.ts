@@ -7,6 +7,8 @@ export const VALID_FDI_TEETH = new Set<number>([
   34, 35, 36, 37, 38, 41, 42, 43, 44, 45, 46, 47, 48,
 ]);
 
+export const TOTAL_PERMANENT_TEETH = VALID_FDI_TEETH.size;
+
 export const isValidFdiTooth = (tooth: number): boolean =>
   Number.isInteger(tooth) && VALID_FDI_TEETH.has(tooth);
 
@@ -78,4 +80,42 @@ export interface DentistOptionDTO {
   firstName: string;
   lastName: string;
   email: string;
+}
+
+export interface ProfessionalSummary {
+  firstName: string;
+  lastName: string;
+}
+
+export interface OdontogramAuditRecord {
+  id: string;
+  previousTooth: number;
+  newTooth: number;
+  previousSurface: ToothSurface;
+  newSurface: ToothSurface;
+  previousState: OdontogramState;
+  newState: OdontogramState;
+  reason: string;
+  createdAt: Date;
+  user: ProfessionalSummary;
+}
+
+export interface ConsolidatedOdontogramEntry {
+  id: string;
+  attentionId: string;
+  attendedAt: Date;
+  professional: ProfessionalSummary;
+  tooth: number;
+  surface: ToothSurface;
+  state: OdontogramState;
+  recordedAt: Date;
+  isRectified: boolean;
+  audits: OdontogramAuditRecord[];
+}
+
+export interface CurrentOdontogramResponse {
+  patientId: string;
+  totalPermanentTeeth: number;
+  existingTeethCount: number;
+  entries: ConsolidatedOdontogramEntry[];
 }

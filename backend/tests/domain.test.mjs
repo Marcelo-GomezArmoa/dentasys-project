@@ -156,26 +156,34 @@ after(async () => {
 
 describe("DentaSys — Pruebas de Integración y Reglas Críticas de Dominio", () => {
   test("1. RBAC / PoLP: Acceso clínico denegado (403) a ADMIN y RECEPTION", async () => {
-    const [adminHistory, receptionHistory, receptionCreateAttention] =
-      await Promise.all([
-        api(`/clinical/patients/${patientA.id}/history`, {
-          token: tokenAdmin,
-        }),
-        api(`/clinical/patients/${patientA.id}/history`, {
-          token: tokenReception,
-        }),
-        api("/clinical/attentions", {
-          method: "POST",
-          token: tokenReception,
-          body: {
-            patientId: patientA.id,
-            diagnosis: "Intento no autorizado",
-          },
-        }),
-      ]);
+    const [
+      adminHistory,
+      receptionHistory,
+      receptionCurrentOdontogram,
+      receptionCreateAttention,
+    ] = await Promise.all([
+      api(`/clinical/patients/${patientA.id}/history`, {
+        token: tokenAdmin,
+      }),
+      api(`/clinical/patients/${patientA.id}/history`, {
+        token: tokenReception,
+      }),
+      api(`/clinical/patients/${patientA.id}/odontogram/current`, {
+        token: tokenReception,
+      }),
+      api("/clinical/attentions", {
+        method: "POST",
+        token: tokenReception,
+        body: {
+          patientId: patientA.id,
+          diagnosis: "Intento no autorizado",
+        },
+      }),
+    ]);
 
     assert.equal(adminHistory.status, 403);
     assert.equal(receptionHistory.status, 403);
+    assert.equal(receptionCurrentOdontogram.status, 403);
     assert.equal(receptionCreateAttention.status, 403);
   });
 
@@ -330,5 +338,78 @@ describe("DentaSys — Pruebas de Integración y Reglas Críticas de Dominio", (
       historyRes.data[0].odontogram[0].audits[0].reason,
       "Rectificación: correspondía pieza 46 en lugar de 47",
     );
+  });
+
+  test("8. Odontograma Actual Consolidado: Conserva historial, consolida último estado por pieza/superficie y descuenta dientes ausentes (200 OK)", async () => {
+    // Atención A sobre pieza 14 / OCLUSAL -> PRESTACION_REQUERIDA
+    const attentionA = await api("/clinical/attentions", {
+      method: "POST",
+      token: tokenDentist,
+      body: {
+        patientId: patientA.id,
+        diagnosis: "Caries oclusal en pieza 14",
+        treatment: "Plan de restauración en próxima sesión",
+        odontogramEntries: [
+          {
+            tooth: 14,
+            surface: "OCLUSAL",
+            state: "PRESTACION_REQUERIDA",
+          },
+        ],
+      },
+    });
+    assert.equal(attentionA.status, 201);
+
+    // Atención B sobre la misma pieza 14 / OCLUSAL -> PRESTACION_EXISTENTE
+    const attentionB = await api("/clinical/attentions", {
+      method: "POST",
+      token: tokenDentist,
+      body: {
+        patientId: patientA.id,
+        diagnosis: "Restauración completada en pieza 14",
+        treatment: "Obturación oclusal con composite",
+        odontogramEntries: [
+          {
+            tooth: 14,
+            surface: "OCLUSAL",
+            state: "PRESTACION_EXISTENTE",
+          },
+        ],
+      },
+    });
+    assert.equal(attentionB.status, 201);
+
+    // 1. El historial cronológico debe conservar las 3 atenciones (Test 5 + Atención A + Atención B)
+    const historyRes = await api(`/clinical/patients/${patientA.id}/history`, {
+      token: tokenDentist,
+    });
+    assert.equal(historyRes.status, 200);
+    assert.equal(historyRes.data.length, 3);
+
+    // 2. El odontograma consolidado debe mostrar solo 2 entradas vigentes: pieza 14 (PRESTACION_EXISTENTE) y pieza 46 (AUSENTE_EXTRACCION)
+    const currentRes = await api(
+      `/clinical/patients/${patientA.id}/odontogram/current`,
+      { token: tokenDentist },
+    );
+    assert.equal(currentRes.status, 200);
+    assert.equal(currentRes.data.patientId, patientA.id);
+    assert.equal(currentRes.data.totalPermanentTeeth, 32);
+    assert.equal(currentRes.data.existingTeethCount, 31);
+    assert.equal(currentRes.data.entries.length, 2);
+
+    const entry14 = currentRes.data.entries.find(
+      (e) => e.tooth === 14 && e.surface === "OCLUSAL",
+    );
+    assert.ok(entry14);
+    assert.equal(entry14.state, "PRESTACION_EXISTENTE");
+    assert.equal(entry14.isRectified, false);
+
+    const entry46 = currentRes.data.entries.find(
+      (e) => e.tooth === 46 && e.surface === "OCLUSAL",
+    );
+    assert.ok(entry46);
+    assert.equal(entry46.state, "AUSENTE_EXTRACCION");
+    assert.equal(entry46.isRectified, true);
+    assert.equal(entry46.audits.length, 1);
   });
 });

@@ -2,8 +2,11 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import {
   AuditOdontogramDTO,
+  ConsolidatedOdontogramEntry,
   CreateClinicalAttentionDTO,
+  CurrentOdontogramResponse,
   OdontogramState,
+  TOTAL_PERMANENT_TEETH,
   ToothSurface,
   isValidFdiTooth,
 } from "../types";
@@ -218,4 +221,75 @@ export const getPatientClinicalHistory = async (patientId: string) => {
     },
     orderBy: { attendedAt: "desc" },
   });
+};
+
+export const getCurrentOdontogram = async (
+  patientId: string,
+): Promise<CurrentOdontogramResponse> => {
+  const patient = await prisma.patient.findUnique({
+    where: { id: patientId },
+  });
+
+  if (!patient) {
+    throw new DomainError(404, "Paciente no encontrado.");
+  }
+
+  const attentions = await prisma.clinicalAttention.findMany({
+    where: { patientId },
+    include: {
+      professional: { select: { firstName: true, lastName: true } },
+      odontogram: {
+        include: {
+          audits: {
+            include: {
+              user: { select: { firstName: true, lastName: true } },
+            },
+            orderBy: { createdAt: "desc" },
+          },
+        },
+        orderBy: { recordedAt: "asc" },
+      },
+    },
+    orderBy: { attendedAt: "asc" },
+  });
+
+  const consolidatedMap = new Map<string, ConsolidatedOdontogramEntry>();
+
+  for (const attention of attentions) {
+    for (const entry of attention.odontogram) {
+      const key = `${entry.tooth}-${entry.surface}`;
+      consolidatedMap.set(key, {
+        id: entry.id,
+        attentionId: attention.id,
+        attendedAt: attention.attendedAt,
+        professional: attention.professional,
+        tooth: entry.tooth,
+        surface: entry.surface,
+        state: entry.state,
+        recordedAt: entry.recordedAt,
+        isRectified: entry.audits.length > 0,
+        audits: entry.audits,
+      });
+    }
+  }
+
+  const entries = Array.from(consolidatedMap.values()).sort((a, b) =>
+    a.tooth !== b.tooth
+      ? a.tooth - b.tooth
+      : a.surface.localeCompare(b.surface),
+  );
+
+  const extractedTeeth = new Set<number>();
+  for (const entry of entries) {
+    if (entry.state === OdontogramState.AUSENTE_EXTRACCION) {
+      extractedTeeth.add(entry.tooth);
+    }
+  }
+
+  return {
+    patientId,
+    totalPermanentTeeth: TOTAL_PERMANENT_TEETH,
+    existingTeethCount: TOTAL_PERMANENT_TEETH - extractedTeeth.size,
+    entries,
+  };
 };

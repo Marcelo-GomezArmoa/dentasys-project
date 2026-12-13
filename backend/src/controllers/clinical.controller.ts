@@ -4,6 +4,7 @@ import {
   DomainError,
   auditOdontogramEntry,
   createClinicalAttention,
+  getCurrentOdontogram,
   getPatientClinicalHistory,
 } from "../services/clinical.service";
 import { AuditOdontogramDTO, CreateClinicalAttentionDTO } from "../types";
@@ -69,5 +70,26 @@ export const getPatientHistory = async (
 
     console.error("Error al obtener historial clínico:", error);
     res.status(500).json({ message: "Error interno al consultar historial." });
+  }
+};
+
+export const getCurrentPatientOdontogram = async (
+  req: AuthRequest,
+  res: Response,
+): Promise<void> => {
+  try {
+    const { patientId } = req.params;
+    const odontogram = await getCurrentOdontogram(patientId);
+    res.status(200).json(odontogram);
+  } catch (error) {
+    if (error instanceof DomainError) {
+      res.status(error.statusCode).json({ message: error.message });
+      return;
+    }
+
+    console.error("Error al obtener odontograma actual consolidado:", error);
+    res
+      .status(500)
+      .json({ message: "Error interno al consultar odontograma actual." });
   }
 };

@@ -3,6 +3,7 @@ import {
   createAttention,
   auditOdontogram,
   getPatientHistory,
+  getCurrentPatientOdontogram,
 } from "../controllers/clinical.controller";
 import { authenticateToken, requireRole } from "../middlewares/auth.middleware";
 import { Role } from "../types";
@@ -20,6 +21,11 @@ router.get(
   "/patients/:patientId/history",
   requireRole([Role.DENTIST]),
   getPatientHistory,
+);
+router.get(
+  "/patients/:patientId/odontogram/current",
+  requireRole([Role.DENTIST]),
+  getCurrentPatientOdontogram,
 );
 
 export default router;
