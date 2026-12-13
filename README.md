@@ -25,7 +25,7 @@ El diseño prioriza la consistencia transaccional de los datos, la trazabilidad 
 | Persistencia | PostgreSQL (Neon) | Base de datos relacional para garantizar integridad referencial y transacciones ACID. |
 | Modelado de datos | Prisma ORM | Esquema declarativo, migraciones versionadas y consultas tipadas en tiempo de compilación. |
 | Seguridad | JWT + bcryptjs + RBAC | Autenticación stateless y control de acceso granular por rol (`ADMIN`, `RECEPTION`, `DENTIST`). |
-| Frontend *(en curso)* | React + Vite + Tailwind CSS | SPA responsiva desacoplada consumiendo la API REST mediante contratos tipados. |
+| Frontend | React + Vite + TypeScript + Tailwind CSS | SPA responsiva desacoplada consumiendo la API REST mediante contratos tipados. |
 
 Se adopta una **arquitectura N-Tier en capas** (`routes` → `controllers` → `services` → `prisma`), aislando las reglas de negocio (`DomainError`) y validaciones de dominio respecto de la capa de transporte HTTP.
 
@@ -57,7 +57,7 @@ dentasys-project/
 │   │   └── server.ts             # Punto de entrada del servidor HTTP
 │   └── tests/
 │       └── domain.test.mjs       # Suite de integración y concurrencia sobre reglas críticas de dominio
-├── frontend/                     # Cliente web SPA (en desarrollo)
+├── frontend/                     # Cliente web SPA
 └── README.md                     # Documentación general del proyecto
 ```
 
@@ -67,19 +67,58 @@ dentasys-project/
 
 La API RESTful del backend cubre de punta a punta los siguientes módulos operativos:
 
-* **Autenticación y Seguridad (`HU-1.1`, `HU-1.2`):** Login con emisión de JWT (`POST /api/auth/login`) y autorización por rol bajo Principio de Mínimo Privilegio (PoLP).
-* **Padrón de Pacientes (`HU-2.1` a `HU-2.3`):** Alta con unicidad por DNI, búsqueda parcial por DNI/nombre/apellido, actualización de datos filiatorios y baja lógica (`isActive: false`) / reactivación preservando turnos e historial clínico.
-* **Recursos Físicos y Profesionales:** Gestión de sillones activos (`GET/POST /api/chairs`, `PATCH /api/chairs/:id/status`) a cargo de recepción y catálogo operativo de odontólogos activos (`GET /api/users/dentists`).
-* **Agenda de Turnos (`HU-3.1` a `HU-3.3`):** Consulta filtrada por fecha, profesional, sillón, paciente o estado; reserva con detección diferenciada de conflictos (`409 Conflict` por sillón, profesional o ambos), soporte de sobreturnos (`isOverbooking`), transiciones controladas de estado (`PROGRAMADO` → `ATENDIDO` | `CANCELADO` | `AUSENTE`) y reprogramación de turnos.
-* **Historia Clínica y Odontograma FDI (`HU-4.1` a `HU-4.3`):** Registro transaccional de atenciones con piezas permanentes FDI (`11`–`48`) y 6 superficies anatómicas, más corrección auditada atómica (`OdontogramAudit`) con justificación clínica obligatoria (`reason`).
+- **Autenticación y Seguridad (`HU-1.1`, `HU-1.2`):** Login con emisión de JWT (`POST /api/auth/login`) y autorización por rol bajo Principio de Mínimo Privilegio (PoLP).
+- **Padrón de Pacientes (`HU-2.1` a `HU-2.3`):** Alta con unicidad por DNI, búsqueda parcial por DNI/nombre/apellido, actualización de datos filiatorios y baja lógica (`isActive: false`) / reactivación preservando turnos e historial clínico.
+- **Recursos Físicos y Profesionales:** Gestión de sillones activos (`GET/POST /api/chairs`, `PATCH /api/chairs/:id/status`) a cargo de recepción y catálogo operativo de odontólogos activos (`GET /api/users/dentists`).
+- **Agenda de Turnos (`HU-3.1` a `HU-3.3`):** Consulta filtrada por fecha, profesional, sillón, paciente o estado; reserva con detección diferenciada de conflictos (`409 Conflict` por sillón, profesional o ambos), soporte de sobreturnos (`isOverbooking`), transiciones controladas de estado (`PROGRAMADO` → `ATENDIDO` | `CANCELADO` | `AUSENTE`) y reprogramación de turnos.
+- **Historia Clínica y Odontograma FDI (`HU-4.1` a `HU-4.3`):** Registro transaccional de atenciones con piezas permanentes FDI (`11`–`48`) y 6 superficies anatómicas, más corrección auditada atómica (`OdontogramAudit`) con justificación clínica obligatoria (`reason`).
+
+---
+
+## Frontend MVP y despliegue
+
+**Frontend desplegado:** [https://dentasys-project.vercel.app](https://dentasys-project.vercel.app)
+
+El MVP incluye login con JWT, recepción para pacientes y agenda, y atención clínica para odontólogos con odontograma FDI e historial de rectificaciones auditadas. Las vistas disponibles dependen del rol.
+
+### Desarrollo local
+
+Con el backend iniciado en `http://localhost:3000`:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Por defecto, el frontend usa `/api` y el proxy de Vite lo envía al backend local. Para utilizar otro backend, copiar `frontend/.env.example` a `frontend/.env.local` y definir, por ejemplo:
+
+```dotenv
+VITE_API_URL=https://backend.example.com/api
+```
+
+Se admite también la URL sin `/api` ni barra final. La variable se incorpora durante la compilación, es pública y no debe contener secretos. Reiniciar Vite después de modificarla. El proxy solo funciona en el servidor de desarrollo: para un hosting estático configurar `VITE_API_URL` con la URL pública HTTPS del backend y volver a compilar.
+
+### Vercel o Netlify
+
+1. Desplegar primero el backend y verificar que `https://<backend>/api/health` responda correctamente.
+2. Importar el repositorio en Vercel o Netlify y configurar:
+  - **Root Directory / Base directory:** `frontend`
+  - **Build Command:** `npm run build`
+  - **Output Directory / Publish directory:** `dist`
+  - **Variable de entorno:** `VITE_API_URL=https://<backend>/api` (sin incluir endpoints individuales).
+3. En el backend, incluir el origen exacto del frontend en `CORS_ORIGIN`, por ejemplo `https://dentasys-project.vercel.app`. Para varios orígenes, separarlos con comas, sin rutas ni barras finales. Incluir también los orígenes de preview que se necesiten y reiniciar o redesplegar el backend.
+4. Desplegar el frontend. Si cambia `VITE_API_URL`, volver a desplegarlo: Vite la integra en el build. Comprobar login, acceso por rol y recarga de la página.
+
+El frontend actualmente usa navegación por estado, no rutas de navegador. `frontend/vercel.json` y `frontend/public/_redirects` proporcionan fallback a `index.html` para Vercel y Netlify respectivamente, también ante futuras rutas SPA.
 
 ---
 
 ## Puesta en Marcha del Backend
 
 ### Requisitos Previos
-* Node.js (versión 20.x recomendada)
-* npm (versión 10.x recomendada)
+- Node.js (versión 20.x recomendada)
+- npm (versión 10.x recomendada)
 
 ### Pasos de Ejecución
 
@@ -110,6 +149,7 @@ La API RESTful del backend cubre de punta a punta los siguientes módulos operat
    ```bash
    npx prisma db seed
    ```
+   **Advertencia:** el seed elimina los datos existentes de usuarios, pacientes, sillones, turnos y registros clínicos. Usarlo únicamente en una base descartable.
 
 6. **Ejecutar pruebas automatizadas de integración y concurrencia (opcional):**
    ```bash
@@ -139,7 +179,7 @@ El script de `seed` carga automáticamente los siguientes perfiles para validar 
 
 ## Índice de Documentación
 
-* [Contrato de API para Frontend](docs/api-contract.md) — endpoints, payloads, códigos HTTP y catálogos cerrados.
-* [Relevamiento de Dominio](docs/relevamiento-dominio.md) — entrevistas en consultorio real y trazabilidad clínica/administrativa.
-* [Arquitectura y Escenarios Complejos](docs/escenario-negocio.md) — validación de concurrencia, historial y seguridad RBAC.
-* [Backlog Funcional e Historias de Usuario](docs/backlog-funcional.md) — requerimientos y criterios de aceptación.
+- [Contrato de API para Frontend](docs/api-contract.md) — endpoints, payloads, códigos HTTP y catálogos cerrados.
+- [Relevamiento de Dominio](docs/relevamiento-dominio.md) — entrevistas en consultorio real y trazabilidad clínica/administrativa.
+- [Arquitectura y Escenarios Complejos](docs/escenario-negocio.md) — validación de concurrencia, historial y seguridad RBAC.
+- [Backlog Funcional e Historias de Usuario](docs/backlog-funcional.md) — requerimientos y criterios de aceptación.
