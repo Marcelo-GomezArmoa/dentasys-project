@@ -4,6 +4,7 @@ import {
   ODONTOGRAM_STATES,
   TOOTH_SURFACES,
   VALID_FDI_TEETH,
+  type CurrentOdontogram,
   type HistoryAttention,
   type OdontogramEntry,
   type OdontogramState,
@@ -36,11 +37,74 @@ function formatDateTime(iso: string): string {
   });
 }
 
+function CurrentOdontogramView({ patientId }: { patientId: string }) {
+  const [odontogram, setOdontogram] = useState<CurrentOdontogram | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const data = await apiRequest<CurrentOdontogram>(
+          `/clinical/patients/${encodeURIComponent(patientId)}/odontogram/current`
+        );
+        if (active) setOdontogram(data);
+      } catch (err) {
+        if (active) {
+          setError(err instanceof ApiError ? err.message : 'Error al cargar el odontograma actual.');
+        }
+      }
+    }
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [patientId]);
+
+  return (
+    <section className="rounded-xl bg-white border border-slate-200 p-6 space-y-4">
+      <h3 className="text-base font-semibold text-slate-900">
+        Odontograma actual
+      </h3>
+      {error ? (
+        <p className="text-sm text-red-700" role="alert">{error}</p>
+      ) : odontogram ? (
+        <>
+          <p className="text-sm font-medium text-slate-800">
+            Piezas existentes: {odontogram.existingTeethCount} / {odontogram.totalPermanentTeeth}
+          </p>
+          {odontogram.entries.length === 0 ? (
+            <p className="text-sm text-slate-500">No hay registros en el odontograma actual.</p>
+          ) : (
+            <ul className="space-y-2">
+              {odontogram.entries.map((entry) => (
+                <li key={`${entry.tooth}-${entry.surface}`} className="rounded bg-slate-50 border border-slate-200 p-3 text-sm">
+                  <span className="font-semibold">Pieza FDI {entry.tooth}</span>
+                  {' '}· Superficie: {entry.surface} · Estado:{' '}
+                  <span className="font-medium text-sky-800">{entry.state}</span>
+                  {entry.isRectified && (
+                    <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                      Rectificada por auditoría
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      ) : (
+        <p className="text-sm text-slate-500">Cargando odontograma actual...</p>
+      )}
+    </section>
+  );
+}
+
 export function DentistPage() {
   const [patients, setPatients] = useState<Patient[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedPatientId, setSelectedPatientId] = useState('');
   const [history, setHistory] = useState<HistoryAttention[]>([]);
+  const [odontogramVersion, setOdontogramVersion] = useState(0);
 
   // --- Nueva atención clínica ---
   const [diagnosis, setDiagnosis] = useState('');
@@ -177,6 +241,7 @@ export function DentistPage() {
       setNotes('');
       setDraftRows([createDraftRow()]);
       setSuccessMsg('Atención clínica registrada en la historia del paciente.');
+      setOdontogramVersion((version) => version + 1);
       await loadHistory(selectedPatientId);
     } catch (err) {
       setErrorMsg(
@@ -240,6 +305,7 @@ export function DentistPage() {
       setSuccessMsg(
         `Pieza FDI ${auditTooth} rectificada y auditada correctamente.`
       );
+      setOdontogramVersion((version) => version + 1);
       await loadHistory(selectedPatientId);
     } catch (err) {
       setErrorMsg(
@@ -601,6 +667,13 @@ export function DentistPage() {
             </div>
           </form>
         </section>
+      )}
+
+      {selectedPatientId && (
+        <CurrentOdontogramView
+          key={`${selectedPatientId}-${odontogramVersion}`}
+          patientId={selectedPatientId}
+        />
       )}
 
       {/* --- HISTORIAL CLÍNICO Y AUDITORÍAS --- */}

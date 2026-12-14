@@ -149,6 +149,26 @@ export interface OdontogramAudit {
   };
 }
 
+export interface CurrentOdontogram {
+  patientId: string;
+  totalPermanentTeeth: number;
+  existingTeethCount: number;
+  entries: {
+    id: string;
+    attentionId: string;
+    attendedAt: string;
+    professional: { firstName: string; lastName: string };
+    tooth: number;
+    surface: ToothSurface;
+    state: OdontogramState;
+    recordedAt: string;
+    isRectified: boolean;
+    audits: (Omit<OdontogramAudit, 'odontogramEntryId' | 'userId' | 'user'> & {
+      user: { firstName: string; lastName: string };
+    })[];
+  }[];
+}
+
 export interface HistoryOdontogramEntry extends OdontogramEntry {
   audits: OdontogramAudit[];
 }
