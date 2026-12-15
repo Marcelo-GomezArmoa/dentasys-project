@@ -42,11 +42,11 @@ function DashboardShell() {
             {canAccessReception && (
               <button
                 type="button"
-                onClick={() => setRequestedTab('reception')}
+                onClick={() => setRequestedTab("reception")}
                 className={`px-3 py-1.5 rounded-lg text-sm font-medium cursor-pointer ${
-                  activeTab === 'reception'
-                    ? 'bg-sky-100 text-sky-800'
-                    : 'text-slate-600 hover:bg-slate-100'
+                  activeTab === "reception"
+                    ? "bg-sky-100 text-sky-800"
+                    : "text-slate-600 hover:bg-slate-100"
                 }`}
               >
                 Recepción
@@ -56,11 +56,11 @@ function DashboardShell() {
             {canAccessDentist && (
               <button
                 type="button"
-                onClick={() => setRequestedTab('dentist')}
+                onClick={() => setRequestedTab("dentist")}
                 className={`px-3 py-1.5 rounded-lg text-sm font-medium cursor-pointer ${
-                  activeTab === 'dentist'
-                    ? 'bg-sky-100 text-sky-800'
-                    : 'text-slate-600 hover:bg-slate-100'
+                  activeTab === "dentist"
+                    ? "bg-sky-100 text-sky-800"
+                    : "text-slate-600 hover:bg-slate-100"
                 }`}
               >
                 Clínica y Odontograma
@@ -70,14 +70,14 @@ function DashboardShell() {
             {canAccessAdmin && (
               <button
                 type="button"
-                onClick={() => setRequestedTab('admin')}
+                onClick={() => setRequestedTab("admin")}
                 className={`px-3 py-1.5 rounded-lg text-sm font-medium cursor-pointer ${
-                  activeTab === 'admin'
-                    ? 'bg-sky-100 text-sky-800'
-                    : 'text-slate-600 hover:bg-slate-100'
+                  activeTab === "admin"
+                    ? "bg-sky-100 text-sky-800"
+                    : "text-slate-600 hover:bg-slate-100"
                 }`}
               >
-                Supervisión
+                Administración
               </button>
             )}
           </nav>
@@ -101,9 +101,9 @@ function DashboardShell() {
       </header>
 
       <main className="max-w-6xl mx-auto p-6">
-        {activeTab === 'reception' && canAccessReception && <ReceptionPage />}
-        {activeTab === 'dentist' && canAccessDentist && <DentistPage />}
-        {activeTab === 'admin' && canAccessAdmin && <AdminPage />}
+        {activeTab === "reception" && canAccessReception && <ReceptionPage />}
+        {activeTab === "dentist" && canAccessDentist && <DentistPage />}
+        {activeTab === "admin" && canAccessAdmin && <AdminPage />}
       </main>
     </div>
   );

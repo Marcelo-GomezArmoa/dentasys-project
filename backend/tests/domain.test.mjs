@@ -5,6 +5,34 @@ import bcrypt from "bcryptjs";
 import appModule from "../dist/src/app.js";
 const app = appModule.default || appModule;
 
+function assertSafeTestDatabase() {
+  const dbUrl = process.env.DATABASE_URL;
+  if (!dbUrl) {
+    throw new Error("Abortado: DATABASE_URL no está definida en el entorno.");
+  }
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "Abortado: no se permite ejecutar domain.test.mjs con NODE_ENV=production.",
+    );
+  }
+  if (process.env.ALLOW_DESTRUCTIVE_TESTS !== "true") {
+    throw new Error(
+      "Abortado: domain.test.mjs limpia registros existentes. Ejecutalo con ALLOW_DESTRUCTIVE_TESTS=true sobre una base de pruebas.",
+    );
+  }
+
+  const parsed = new URL(dbUrl);
+  const isLocalHost =
+    parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
+  if (!isLocalHost && !parsed.hostname.includes("test")) {
+    throw new Error(
+      `Abortado: el host de base de datos (${parsed.hostname}) no parece ser local ni de test.`,
+    );
+  }
+}
+
+assertSafeTestDatabase();
+
 const prisma = new PrismaClient();
 let server;
 let baseUrl;

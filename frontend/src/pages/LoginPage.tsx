@@ -103,6 +103,7 @@ export function LoginPage() {
           </p>
 
           {/* Indicador de estado debajo del subtítulo */}
+          {/* Indicador de estado debajo del subtítulo */}
           <div className="mt-2.5 flex items-center gap-2 text-xs font-medium">
             <span
               className={`h-2 w-2 rounded-full ${
@@ -123,38 +124,39 @@ export function LoginPage() {
               }
             >
               {serverStatus === "online"
-                ? "Servidor Online"
+                ? "Servidor listo"
                 : serverStatus === "checking"
                   ? "Conectando con el servidor..."
-                  : "Servidor Offline"}
+                  : "Servidor sin conexión"}
             </span>
           </div>
         </div>
 
-        {/* Activador: solo aparece si el servidor está Offline o tarda en despertar */}
+        {/* Aviso de activación: informativo en cold start, botón solo si queda offline */}
         {showActivator && (
           <div className="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 flex items-center justify-between gap-3">
             <div className="text-xs leading-tight">
               <p className="font-medium text-slate-800">
                 {serverStatus === "checking"
-                  ? "Despertando servidor API..."
-                  : "Servidor API en reposo"}
+                  ? "Activando servidor..."
+                  : "Servidor sin respuesta"}
               </p>
               <p className="text-slate-600 mt-0.5">
                 {serverStatus === "checking"
-                  ? "Puede demorar ~30–50s en frío."
-                  : "Iniciá el contenedor antes de ingresar."}
+                  ? "Aguardá unos segundos mientras se inicia el servicio."
+                  : "Verificá tu conexión o intentá nuevamente."}
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => void handleManualWakeUp()}
-              disabled={serverStatus === "checking"}
-              className="shrink-0 rounded-md px-2.5 py-1 text-xs font-medium bg-sky-600 text-white hover:bg-sky-700 disabled:opacity-50 cursor-pointer whitespace-nowrap"
-            >
-              {serverStatus === "checking" ? "Activando..." : "Activar"}
-            </button>
+            {serverStatus === "offline" && (
+              <button
+                type="button"
+                onClick={() => void handleManualWakeUp()}
+                className="shrink-0 rounded-md px-2.5 py-1 text-xs font-medium bg-sky-600 text-white hover:bg-sky-700 cursor-pointer whitespace-nowrap"
+              >
+                Reintentar
+              </button>
+            )}
           </div>
         )}
 
