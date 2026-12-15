@@ -83,6 +83,10 @@ export function ReceptionPage() {
       : '/patients';
     const data = await apiRequest<Patient[]>(endpoint);
     setPatients(data);
+    setSelectedPatientId((prev) => {
+      if (prev && data.some((patient) => patient.id === prev)) return prev;
+      return data[0]?.id || '';
+    });
   }, []);
 
   const loadCatalogs = useCallback(async () => {
@@ -129,19 +133,27 @@ export function ReceptionPage() {
   }, [loadCatalogs, loadPatients]);
 
   useEffect(() => {
-    loadAppointments().catch((err) => {
-      setErrorMsg(
-        err instanceof ApiError ? err.message : 'Error al cargar la agenda.'
-      );
-    });
-  }, [loadAppointments]);
-
-  useEffect(() => {
-    setSelectedPatientId((prev) => {
-      if (prev && patients.some((p) => p.id === prev)) return prev;
-      return patients[0]?.id || '';
-    });
-  }, [patients]);
+    let active = true;
+    void (async () => {
+      try {
+        const endpoint =
+          !showAllDates && filterDate
+            ? `/appointments?date=${encodeURIComponent(filterDate)}`
+            : '/appointments';
+        const data = await apiRequest<Appointment[]>(endpoint);
+        if (active) setAppointments(data);
+      } catch (err) {
+        if (active) {
+          setErrorMsg(
+            err instanceof ApiError ? err.message : 'Error al cargar la agenda.'
+          );
+        }
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [filterDate, showAllDates]);
 
   const handleSearchPatients = async (e: FormEvent) => {
     e.preventDefault();

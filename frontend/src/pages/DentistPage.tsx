@@ -175,13 +175,57 @@ export function DentistPage() {
   }, []);
 
   useEffect(() => {
-    loadPatients('');
-  }, [loadPatients]);
+    let active = true;
+    void (async () => {
+      try {
+        const list = await apiRequest<Patient[]>('/patients');
+        if (active) {
+          setPatients(list);
+          setSelectedPatientId((prev) => {
+            if (prev && list.some((patient) => patient.id === prev)) return prev;
+            return list[0]?.id || '';
+          });
+        }
+      } catch (err) {
+        if (active) {
+          setErrorMsg(
+            err instanceof ApiError ? err.message : 'Error al cargar pacientes.'
+          );
+        }
+      } finally {
+        if (active) setLoadingPatients(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
-    setRectifyingEntry(null);
-    loadHistory(selectedPatientId);
-  }, [selectedPatientId, loadHistory]);
+    if (!selectedPatientId) return;
+    let active = true;
+    void (async () => {
+      try {
+        const data = await apiRequest<HistoryAttention[]>(
+          `/clinical/patients/${encodeURIComponent(selectedPatientId)}/history`
+        );
+        if (active) setHistory(data);
+      } catch (err) {
+        if (active) {
+          setErrorMsg(
+            err instanceof ApiError
+              ? err.message
+              : 'Error al cargar la historia clínica.'
+          );
+        }
+      } finally {
+        if (active) setLoadingHistory(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [selectedPatientId]);
 
   const handleSearch = async (e: FormEvent) => {
     e.preventDefault();
@@ -370,7 +414,11 @@ export function DentistPage() {
           <select
             value={selectedPatientId}
             disabled={loadingPatients}
-            onChange={(e) => setSelectedPatientId(e.target.value)}
+            onChange={(e) => {
+              setRectifyingEntry(null);
+              setLoadingHistory(true);
+              setSelectedPatientId(e.target.value);
+            }}
             className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
           >
             {patients.length === 0 ? (

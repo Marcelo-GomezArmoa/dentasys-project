@@ -1,34 +1,36 @@
-import { useEffect, useState } from 'react';
-import { AuthProvider, useAuth } from './auth/AuthContext';
+import { useState } from 'react';
+import { AuthProvider } from './auth/AuthContext';
+import { useAuth } from './auth/useAuth';
+import { AdminPage } from './pages/AdminPage';
 import { DentistPage } from './pages/DentistPage';
 import { LoginPage } from './pages/LoginPage';
 import { ReceptionPage } from './pages/ReceptionPage';
 import type { Role } from './types/api';
 
-type ActiveTab = 'reception' | 'dentist';
+type ActiveTab = 'reception' | 'dentist' | 'admin';
 
 function defaultTabForRole(role: Role): ActiveTab {
+  if (role === 'ADMIN') return 'admin';
   return role === 'DENTIST' ? 'dentist' : 'reception';
 }
 
 function DashboardShell() {
   const { user, logout } = useAuth();
-  const [activeTab, setActiveTab] = useState<ActiveTab>(() =>
-    user ? defaultTabForRole(user.role) : 'reception'
-  );
-
-  useEffect(() => {
-    if (user) {
-      setActiveTab(defaultTabForRole(user.role));
-    }
-  }, [user]);
+  const [requestedTab, setRequestedTab] = useState<ActiveTab>('reception');
 
   if (!user) {
     return <LoginPage />;
   }
 
-  const canAccessReception = user.role === 'RECEPTION' || user.role === 'ADMIN';
+  const canAccessReception = user.role === 'RECEPTION';
   const canAccessDentist = user.role === 'DENTIST';
+  const canAccessAdmin = user.role === 'ADMIN';
+  const activeTab =
+    (requestedTab === 'reception' && canAccessReception) ||
+    (requestedTab === 'dentist' && canAccessDentist) ||
+    (requestedTab === 'admin' && canAccessAdmin)
+      ? requestedTab
+      : defaultTabForRole(user.role);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -40,7 +42,7 @@ function DashboardShell() {
             {canAccessReception && (
               <button
                 type="button"
-                onClick={() => setActiveTab('reception')}
+                onClick={() => setRequestedTab('reception')}
                 className={`px-3 py-1.5 rounded-lg text-sm font-medium cursor-pointer ${
                   activeTab === 'reception'
                     ? 'bg-sky-100 text-sky-800'
@@ -54,7 +56,7 @@ function DashboardShell() {
             {canAccessDentist && (
               <button
                 type="button"
-                onClick={() => setActiveTab('dentist')}
+                onClick={() => setRequestedTab('dentist')}
                 className={`px-3 py-1.5 rounded-lg text-sm font-medium cursor-pointer ${
                   activeTab === 'dentist'
                     ? 'bg-sky-100 text-sky-800'
@@ -62,6 +64,20 @@ function DashboardShell() {
                 }`}
               >
                 Clínica y Odontograma
+              </button>
+            )}
+
+            {canAccessAdmin && (
+              <button
+                type="button"
+                onClick={() => setRequestedTab('admin')}
+                className={`px-3 py-1.5 rounded-lg text-sm font-medium cursor-pointer ${
+                  activeTab === 'admin'
+                    ? 'bg-sky-100 text-sky-800'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                Supervisión
               </button>
             )}
           </nav>
@@ -87,6 +103,7 @@ function DashboardShell() {
       <main className="max-w-6xl mx-auto p-6">
         {activeTab === 'reception' && canAccessReception && <ReceptionPage />}
         {activeTab === 'dentist' && canAccessDentist && <DentistPage />}
+        {activeTab === 'admin' && canAccessAdmin && <AdminPage />}
       </main>
     </div>
   );
