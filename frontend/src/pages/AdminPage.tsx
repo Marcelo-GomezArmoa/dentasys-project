@@ -30,43 +30,71 @@ const STATUS_STYLES: Record<AppStatus, string> = {
 };
 
 export function AdminPage() {
+  const [allPatients, setAllPatients] = useState<Patient[]>([]);
   const [patients, setPatients] = useState<Patient[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [chairs, setChairs] = useState<Chair[]>([]);
   const [dentists, setDentists] = useState<DentistOption[]>([]);
-  const [activePatientCount, setActivePatientCount] = useState(0);
 
   const [patientSearch, setPatientSearch] = useState('');
   const [appliedPatientSearch, setAppliedPatientSearch] = useState('');
+  const [showAllPatients, setShowAllPatients] = useState(false);
+
   const [filterDate, setFilterDate] = useState(todayIsoDate());
   const [showAllDates, setShowAllDates] = useState(false);
   const [filterProfessionalId, setFilterProfessionalId] = useState('');
   const [filterChairId, setFilterChairId] = useState('');
   const [filterStatus, setFilterStatus] = useState<AppStatus | ''>('');
 
-  const [loadingPatients, setLoadingPatients] = useState(true);
+  const [loadingPatients, setLoadingPatients] = useState(false);
   const [loadingAppointments, setLoadingAppointments] = useState(true);
   const [loadingCatalogs, setLoadingCatalogs] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  // Carga inicial: obtiene el padrón activo para el contador y para el botón "Ver todos"
   useEffect(() => {
     let active = true;
 
     void (async () => {
       try {
-        const query = appliedPatientSearch.trim();
-        const endpoint = query
-          ? `/patients?search=${encodeURIComponent(query)}`
-          : '/patients';
-        const data = await apiRequest<Patient[]>(endpoint);
+        const data = await apiRequest<Patient[]>('/patients');
         if (active) {
-          setPatients(data);
-          if (!query) setActivePatientCount(data.length);
+          setAllPatients(data);
         }
       } catch (err) {
         if (active) {
           setErrorMsg(
-            err instanceof ApiError ? err.message : 'Error al cargar pacientes.'
+            err instanceof ApiError
+              ? err.message
+              : 'Error al cargar el total de pacientes.'
+          );
+        }
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Búsqueda puntual en servidor cuando hay texto aplicado
+  useEffect(() => {
+    const query = appliedPatientSearch.trim();
+    if (!query) return;
+
+    let active = true;
+
+    void (async () => {
+      try {
+        const endpoint = `/patients?search=${encodeURIComponent(query)}`;
+        const data = await apiRequest<Patient[]>(endpoint);
+        if (active) {
+          setPatients(data);
+        }
+      } catch (err) {
+        if (active) {
+          setErrorMsg(
+            err instanceof ApiError ? err.message : 'Error al buscar pacientes.'
           );
         }
       } finally {
@@ -149,9 +177,34 @@ export function AdminPage() {
 
   const handlePatientSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const trimmed = patientSearch.trim();
+    if (!trimmed) {
+      handleClearPatientSearch();
+      return;
+    }
+    setShowAllPatients(false);
     setLoadingPatients(true);
-    setAppliedPatientSearch(patientSearch);
+    setAppliedPatientSearch(trimmed);
   };
+
+  const handleShowAllPatients = () => {
+    setPatientSearch('');
+    setAppliedPatientSearch('');
+    setLoadingPatients(false);
+    setShowAllPatients(true);
+  };
+
+  const handleClearPatientSearch = () => {
+    setPatientSearch('');
+    setAppliedPatientSearch('');
+    setPatients([]);
+    setShowAllPatients(false);
+    setLoadingPatients(false);
+  };
+
+  const hasActiveSearch = appliedPatientSearch.trim().length > 0;
+  const shouldShowPatientTable = hasActiveSearch || showAllPatients;
+  const displayedPatients = showAllPatients ? allPatients : patients;
 
   return (
     <div className="space-y-6">
@@ -166,7 +219,7 @@ export function AdminPage() {
 
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {[
-          { label: 'Pacientes activos', value: activePatientCount },
+          { label: 'Pacientes activos', value: allPatients.length },
           { label: 'Turnos según filtro', value: appointments.length },
           { label: 'Sillones habilitados', value: chairs.length },
           { label: 'Odontólogos activos', value: dentists.length },
@@ -415,25 +468,26 @@ export function AdminPage() {
       </section>
 
       <section className="rounded-xl bg-white border border-slate-200 p-6 space-y-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">
               Padrón de Pacientes
             </h2>
             <p className="text-xs text-slate-500">
-              Solo pacientes activos; la búsqueda admite DNI, nombre o apellido.
+              Consulta puntual por DNI, nombre o apellido, o despliegue del
+              padrón completo.
             </p>
           </div>
           <form
             onSubmit={handlePatientSearch}
-            className="flex w-full gap-2 sm:max-w-md"
+            className="flex flex-wrap w-full gap-2 lg:max-w-xl lg:justify-end"
           >
             <input
               type="search"
               value={patientSearch}
               onChange={(event) => setPatientSearch(event.target.value)}
               placeholder="Buscar por DNI, nombre o apellido"
-              className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="min-w-50 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
             <button
               type="submit"
@@ -441,11 +495,35 @@ export function AdminPage() {
             >
               Buscar
             </button>
+            {!showAllPatients && (
+              <button
+                type="button"
+                onClick={handleShowAllPatients}
+                className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                Ver todos ({allPatients.length})
+              </button>
+            )}
+            {shouldShowPatientTable && (
+              <button
+                type="button"
+                onClick={handleClearPatientSearch}
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                {showAllPatients ? 'Ocultar' : 'Limpiar'}
+              </button>
+            )}
           </form>
         </div>
 
-        {loadingPatients ? (
-          <p className="text-sm text-slate-500">Cargando pacientes...</p>
+        {!shouldShowPatientTable ? (
+          <p className="text-sm text-slate-500 py-4 text-center">
+            Ingresa un DNI, nombre o apellido para buscar, o presiona{' '}
+            <strong className="font-medium text-slate-700">Ver todos</strong>{' '}
+            para desplegar los {allPatients.length} pacientes activos.
+          </p>
+        ) : loadingPatients ? (
+          <p className="text-sm text-slate-500">Buscando pacientes...</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
@@ -457,14 +535,16 @@ export function AdminPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {patients.length === 0 ? (
+                {displayedPatients.length === 0 ? (
                   <tr>
                     <td colSpan={3} className="py-4 text-center text-slate-500">
-                      No hay pacientes activos para mostrar.
+                      {hasActiveSearch
+                        ? `No se encontraron pacientes activos para "${appliedPatientSearch}".`
+                        : 'No hay pacientes activos para mostrar.'}
                     </td>
                   </tr>
                 ) : (
-                  patients.map((patient) => (
+                  displayedPatients.map((patient) => (
                     <tr key={patient.id} className="hover:bg-slate-50">
                       <td className="py-2.5 pr-4 font-mono text-xs">
                         {patient.dni}
